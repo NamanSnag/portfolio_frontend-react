@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CustomCursor } from './components/CustomCursor';
 import { Scene3D } from './components/Scene3D';
+import { SpeakAboutMe } from './components/SpeakAboutMe';
 import { TiltCard } from './components/TiltCard';
 import {
   ACHIEVEMENTS,
@@ -152,6 +153,7 @@ export function App() {
                   <Terminal size={16} aria-hidden="true" />
                   <span>Experience</span>
                 </a>
+                <SpeakAboutMe />
               </div>
 
               <div className="metrics-grid">

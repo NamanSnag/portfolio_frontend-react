@@ -452,6 +452,17 @@ html.has-custom-cursor * {
   background: rgba(30, 41, 59, 0.85);
 }
 
+.btn-speak {
+  cursor: pointer;
+}
+
+.btn-speak.is-speaking {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+  background: rgba(45, 212, 191, 0.12);
+  box-shadow: 0 0 20px rgba(45, 212, 191, 0.22);
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

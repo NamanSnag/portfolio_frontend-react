@@ -160,7 +160,7 @@ export function App() {
                 <div className="portrait-aura" aria-hidden="true" />
                 <div className="portrait-ring" aria-hidden="true" />
                 <img
-                  src="/naman-cutout.png"
+                  src={`${import.meta.env.BASE_URL}naman-cutout.png`}
                   alt="Naman Suresh Nag, Full Stack and Backend AI Software Engineer"
                   width={559}
                   height={760}

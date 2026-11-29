@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Award,
   Cpu,
+  Download,
   GraduationCap,
   Mail,
   MapPin,
@@ -139,9 +140,17 @@ export function App() {
                   <span>Get in Touch</span>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
+                <a
+                  href={`${import.meta.env.BASE_URL}Naman_Suresh_Nag_Resume.pdf`}
+                  download="Naman_Suresh_Nag_Resume.pdf"
+                  className="btn-secondary"
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>Download Resume</span>
+                </a>
                 <a href="#experience" className="btn-secondary">
                   <Terminal size={16} aria-hidden="true" />
-                  <span>View Experience</span>
+                  <span>Experience</span>
                 </a>
               </div>
 
@@ -364,6 +373,14 @@ export function App() {
                 </svg>
                 <span>GitHub</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+              <a
+                href={`${import.meta.env.BASE_URL}Naman_Suresh_Nag_Resume.pdf`}
+                download="Naman_Suresh_Nag_Resume.pdf"
+                className="contact-item"
+              >
+                <Download size={18} aria-hidden="true" />
+                <span>Resume (PDF)</span>
               </a>
             </div>
           </TiltCard>

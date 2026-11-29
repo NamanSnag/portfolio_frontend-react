@@ -164,7 +164,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="hero-portrait-wrap">
+            {/* <div className="hero-portrait-wrap">
               <TiltCard className="portrait-stage" disabled={isMotionPaused}>
                 <div className="portrait-aura" aria-hidden="true" />
                 <div className="portrait-ring" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function App() {
                   <span>3+ Yrs · Python, AI &amp; React Native</span>
                 </div>
               </TiltCard>
-            </div>
+            </div> */}
           </div>
         </section>
 

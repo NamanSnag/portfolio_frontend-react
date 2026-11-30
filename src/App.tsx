@@ -13,6 +13,7 @@ import {
   Sparkles,
   Terminal,
 } from 'lucide-react';
+import { AiAvatar } from './components/AiAvatar';
 import { CustomCursor } from './components/CustomCursor';
 import { Scene3D } from './components/Scene3D';
 import { SpeakAboutMe } from './components/SpeakAboutMe';
@@ -166,25 +167,7 @@ export function App() {
               </div>
             </div>
 
-            {/* <div className="hero-portrait-wrap">
-              <TiltCard className="portrait-stage" disabled={isMotionPaused}>
-                <div className="portrait-aura" aria-hidden="true" />
-                <div className="portrait-ring" aria-hidden="true" />
-                <img
-                  src={`${import.meta.env.BASE_URL}naman-cutout.png`}
-                  alt="Naman Suresh Nag, Full Stack and Backend AI Software Engineer"
-                  width={559}
-                  height={760}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="portrait-cutout"
-                />
-                <div className="portrait-badge">
-                  <span className="portrait-badge-dot" aria-hidden="true" />
-                  <span>3+ Yrs · Python, AI &amp; React Native</span>
-                </div>
-              </TiltCard>
-            </div> */}
+            <AiAvatar isMotionPaused={isMotionPaused} />
           </div>
         </section>
 

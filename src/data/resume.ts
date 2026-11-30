@@ -35,6 +35,8 @@ export const PROFILE = {
   location: 'Mumbai, India',
   linkedin: 'https://www.linkedin.com',
   github: 'https://github.com',
+  // Drop your generated AI talking-head video into public/ (e.g. "naman-avatar.mp4") and set its filename here
+  avatarVideoFile: '',
 };
 
 export const METRICS = [

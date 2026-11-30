@@ -51,6 +51,9 @@ interface AiAvatarProps {
 }
 
 export function AiAvatar({ isMotionPaused }: AiAvatarProps) {
+  const hasVideo = Boolean(PROFILE.avatarVideoFile);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isSupported] = useState(
     () => typeof window !== 'undefined' && 'speechSynthesis' in window
   );
@@ -150,74 +153,94 @@ export function AiAvatar({ isMotionPaused }: AiAvatarProps) {
 
         <div className="avatar-status-bar">
           <span className="avatar-live-dot" aria-hidden="true" />
-          <span>AI AVATAR · {isSpeaking ? 'SPEAKING' : 'ONLINE'}</span>
+          <span>
+            AI AVATAR · {hasVideo ? (isVideoPlaying ? 'PLAYING VIDEO' : 'VIDEO READY') : isSpeaking ? 'SPEAKING' : 'ONLINE'}
+          </span>
         </div>
 
-        <img
-          src={`${import.meta.env.BASE_URL}naman-cutout.png`}
-          alt="AI Avatar of Naman Suresh Nag"
-          width={559}
-          height={760}
-          fetchPriority="high"
-          decoding="async"
-          className={`portrait-cutout avatar-cutout ${isSpeaking ? 'is-speaking' : ''}`}
-        />
+        {hasVideo ? (
+          <video
+            ref={videoRef}
+            src={`${import.meta.env.BASE_URL}${PROFILE.avatarVideoFile}`}
+            poster={`${import.meta.env.BASE_URL}naman-cutout.png`}
+            controls
+            playsInline
+            onPlay={() => setIsVideoPlaying(true)}
+            onPause={() => setIsVideoPlaying(false)}
+            onEnded={() => setIsVideoPlaying(false)}
+            className="avatar-video"
+          />
+        ) : (
+          <img
+            src={`${import.meta.env.BASE_URL}naman-cutout.png`}
+            alt="AI Avatar of Naman Suresh Nag"
+            width={559}
+            height={760}
+            fetchPriority="high"
+            decoding="async"
+            className={`portrait-cutout avatar-cutout ${isSpeaking ? 'is-speaking' : ''}`}
+          />
+        )}
 
-        {/* Audio-reactive waveform bars */}
-        <div className={`avatar-waveform ${isSpeaking ? 'is-speaking' : ''}`} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
+        {!hasVideo && (
+          <>
+            {/* Audio-reactive waveform bars */}
+            <div className={`avatar-waveform ${isSpeaking ? 'is-speaking' : ''}`} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
 
-        <div className="avatar-controls-panel">
-          <p className="avatar-caption" aria-live="polite">
-            {isSpeaking ? `“${captionPreview}…”` : captionPreview}
-          </p>
+            <div className="avatar-controls-panel">
+              <p className="avatar-caption" aria-live="polite">
+                {isSpeaking ? `“${captionPreview}…”` : captionPreview}
+              </p>
 
-          {isSupported && (
-            <>
-              <div className="voice-pack-row" role="group" aria-label="Voice pack preset">
-                {VOICE_PRESETS.map((preset) => (
+              {isSupported && (
+                <>
+                  <div className="voice-pack-row" role="group" aria-label="Voice pack preset">
+                    {VOICE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`voice-chip ${presetId === preset.id ? 'active' : ''}`}
+                        aria-pressed={presetId === preset.id}
+                        onClick={() => handlePresetChange(preset.id)}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
                   <button
-                    key={preset.id}
                     type="button"
-                    className={`voice-chip ${presetId === preset.id ? 'active' : ''}`}
-                    aria-pressed={presetId === preset.id}
-                    onClick={() => handlePresetChange(preset.id)}
+                    className={`avatar-speak-btn ${isSpeaking ? 'is-speaking' : ''}`}
+                    onClick={handleToggleSpeak}
                   >
-                    {preset.label}
+                    {isSpeaking ? (
+                      <>
+                        <Square size={15} aria-hidden="true" />
+                        <span>Stop Avatar</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 size={16} aria-hidden="true" />
+                        <span>Speak as AI Naman</span>
+                        <Mic size={14} className="avatar-mic-hint" aria-hidden="true" />
+                      </>
+                    )}
                   </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className={`avatar-speak-btn ${isSpeaking ? 'is-speaking' : ''}`}
-                onClick={handleToggleSpeak}
-              >
-                {isSpeaking ? (
-                  <>
-                    <Square size={15} aria-hidden="true" />
-                    <span>Stop Avatar</span>
-                  </>
-                ) : (
-                  <>
-                    <Volume2 size={16} aria-hidden="true" />
-                    <span>Speak as AI Naman</span>
-                    <Mic size={14} className="avatar-mic-hint" aria-hidden="true" />
-                  </>
-                )}
-              </button>
-            </>
-          )}
-        </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </TiltCard>
     </div>
   );

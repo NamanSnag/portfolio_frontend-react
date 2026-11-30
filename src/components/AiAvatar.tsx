@@ -1,50 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Volume2 } from 'lucide-react';
+import { Avatar3D } from './Avatar3D';
 import { TiltCard } from './TiltCard';
 import { PROFILE } from '../data/resume';
-
-interface VoicePreset {
-  id: 'heavy' | 'studio' | 'natural';
-  label: string;
-  pitch: number;
-  rate: number;
-}
-
-const VOICE_PRESETS: VoicePreset[] = [
-  { id: 'heavy', label: 'Heavy Bass', pitch: 0.72, rate: 0.92 },
-  { id: 'studio', label: 'Deep Studio', pitch: 0.82, rate: 0.96 },
-  { id: 'natural', label: 'Natural', pitch: 0.98, rate: 1.0 },
-];
 
 const AVATAR_SCRIPT =
   `Hey, I'm ${PROFILE.name}. I'm a Full Stack and Backend AI Software Engineer based in Mumbai with over 3 years of experience. ` +
   `At OneHealthAssist, I build Python medical-report OCR and extraction pipelines with OpenAI LLMs, PostgreSQL, Redis, and Celery—cutting API costs by 50 to 60 percent. ` +
   `I also architect event-driven Kafka microservices, cross-platform React Native apps, and containerized Docker deployments. ` +
   `Let's build something resilient together.`;
-
-const HEAVY_VOICE_NAMES = [
-  'daniel',
-  'alex',
-  'aaron',
-  'arthur',
-  'rishi',
-  'david',
-  'mark',
-  'george',
-  'male',
-  'guy',
-  'ryan',
-  'fred',
-];
-
-function pickHeavyVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
-  const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-  for (const hint of HEAVY_VOICE_NAMES) {
-    const match = english.find((v) => v.name.toLowerCase().includes(hint));
-    if (match) return match;
-  }
-  return english.find((v) => v.localService) ?? english[0] ?? voices[0];
-}
 
 interface AiAvatarProps {
   isMotionPaused: boolean;
@@ -53,93 +17,132 @@ interface AiAvatarProps {
 export function AiAvatar({ isMotionPaused }: AiAvatarProps) {
   const hasVideo = Boolean(PROFILE.avatarVideoFile);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const audioLevelRef = useRef<number>(0);
+  const frequencyDataRef = useRef<Uint8Array | null>(null);
+  const rafRef = useRef<number>(0);
+
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [isSupported] = useState(
-    () => typeof window !== 'undefined' && 'speechSynthesis' in window
-  );
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [presetId, setPresetId] = useState<VoicePreset['id']>('heavy');
-  const [spokenIndex, setSpokenIndex] = useState<number>(0);
-  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const [progressPct, setProgressPct] = useState(0);
 
   useEffect(() => {
-    if (!isSupported) return;
-
-    const loadVoices = () => {
-      voicesRef.current = window.speechSynthesis.getVoices();
-    };
-    loadVoices();
-    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
-
     return () => {
-      window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
-      window.speechSynthesis.cancel();
-    };
-  }, [isSupported]);
-
-  const stopSpeaking = () => {
-    if (!isSupported) return;
-    window.speechSynthesis.cancel();
-    setIsSpeaking(false);
-    setSpokenIndex(0);
-  };
-
-  const startSpeaking = (selectedPresetId: VoicePreset['id'] = presetId) => {
-    if (!isSupported) return;
-    window.speechSynthesis.cancel();
-
-    const preset = VOICE_PRESETS.find((p) => p.id === selectedPresetId) ?? VOICE_PRESETS[0];
-    const utterance = new SpeechSynthesisUtterance(AVATAR_SCRIPT);
-    utterance.pitch = preset.pitch;
-    utterance.rate = preset.rate;
-    utterance.volume = 1.0;
-
-    const voices = voicesRef.current.length
-      ? voicesRef.current
-      : window.speechSynthesis.getVoices();
-    const voice = pickHeavyVoice(voices);
-    if (voice) {
-      utterance.voice = voice;
-    }
-
-    utterance.onboundary = (event) => {
-      if (typeof event.charIndex === 'number') {
-        setSpokenIndex(event.charIndex);
+      cancelAnimationFrame(rafRef.current);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close();
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
     };
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setSpokenIndex(0);
-    };
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setSpokenIndex(0);
-    };
+  }, []);
 
-    setSpokenIndex(0);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+  const stopSpeaking = () => {
+    cancelAnimationFrame(rafRef.current);
+    audioLevelRef.current = 0;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+    setProgressPct(0);
+  };
+
+  const pumpAnalyser = () => {
+    const analyser = analyserRef.current;
+    const freqData = frequencyDataRef.current;
+    if (analyser && freqData) {
+      analyser.getByteFrequencyData(freqData as Uint8Array<ArrayBuffer>);
+      let sum = 0;
+      const sampleCount = Math.floor(freqData.length * 0.5);
+      for (let i = 0; i < sampleCount; i++) {
+        sum += freqData[i];
+      }
+      audioLevelRef.current = sum / (sampleCount * 255);
+    }
+    if (audioRef.current && audioRef.current.duration > 0) {
+      setProgressPct(audioRef.current.currentTime / audioRef.current.duration);
+    }
+    rafRef.current = requestAnimationFrame(pumpAnalyser);
+  };
+
+  const startSpeaking = async () => {
+    stopSpeaking();
+
+    try {
+      if (!audioRef.current) {
+        const audio = new Audio(`${import.meta.env.BASE_URL}naman-intro.m4a`);
+        audio.crossOrigin = 'anonymous';
+        audioRef.current = audio;
+
+        audio.addEventListener('ended', () => {
+          cancelAnimationFrame(rafRef.current);
+          audioLevelRef.current = 0;
+          setIsSpeaking(false);
+          setProgressPct(0);
+        });
+      }
+
+      // Connect Web Audio Analyser for real-time 3D spectrum halo
+      if (!audioCtxRef.current) {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaElementSource(audioRef.current);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 128;
+        source.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        audioCtxRef.current = ctx;
+        analyserRef.current = analyser;
+        frequencyDataRef.current = new Uint8Array(analyser.frequencyBinCount);
+      }
+
+      if (audioCtxRef.current.state === 'suspended') {
+        await audioCtxRef.current.resume();
+      }
+
+      setIsSpeaking(true);
+      await audioRef.current.play();
+      pumpAnalyser();
+    } catch {
+      // Natural fallback via Web Speech API if audio element is blocked
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(AVATAR_SCRIPT);
+        utterance.pitch = 0.95;
+        utterance.rate = 0.96;
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+        setIsSpeaking(true);
+        window.speechSynthesis.speak(utterance);
+      } else {
+        setIsSpeaking(false);
+      }
+    }
   };
 
   const handleToggleSpeak = () => {
     if (isSpeaking) {
       stopSpeaking();
     } else {
-      startSpeaking(presetId);
+      void startSpeaking();
     }
   };
 
-  const handlePresetChange = (nextId: VoicePreset['id']) => {
-    setPresetId(nextId);
-    if (isSpeaking) {
-      startSpeaking(nextId);
-    }
-  };
-
-  // Show a short live caption window around the current spoken word
+  const charIdx = Math.floor(progressPct * AVATAR_SCRIPT.length);
   const captionPreview = isSpeaking
-    ? AVATAR_SCRIPT.slice(Math.max(0, spokenIndex - 12), spokenIndex + 78).trim()
-    : 'AI Avatar ready — tap to hear my intro in Heavy Bass voice.';
+    ? AVATAR_SCRIPT.slice(Math.max(0, charIdx - 12), charIdx + 76).trim()
+    : '3D AI Avatar ready — tap to hear my natural voice intro.';
 
   return (
     <div className="hero-portrait-wrap">
@@ -148,13 +151,19 @@ export function AiAvatar({ isMotionPaused }: AiAvatarProps) {
         disabled={isMotionPaused}
       >
         <div className="portrait-aura" aria-hidden="true" />
-        <div className="portrait-ring" aria-hidden="true" />
         <div className="avatar-holo-grid" aria-hidden="true" />
 
         <div className="avatar-status-bar">
           <span className="avatar-live-dot" aria-hidden="true" />
           <span>
-            AI AVATAR · {hasVideo ? (isVideoPlaying ? 'PLAYING VIDEO' : 'VIDEO READY') : isSpeaking ? 'SPEAKING' : 'ONLINE'}
+            3D AI AVATAR ·{' '}
+            {hasVideo
+              ? isVideoPlaying
+                ? 'PLAYING VIDEO'
+                : 'VIDEO READY'
+              : isSpeaking
+                ? 'SPEAKING'
+                : 'ONLINE'}
           </span>
         </div>
 
@@ -171,75 +180,39 @@ export function AiAvatar({ isMotionPaused }: AiAvatarProps) {
             className="avatar-video"
           />
         ) : (
-          <img
-            src={`${import.meta.env.BASE_URL}naman-cutout.png`}
-            alt="AI Avatar of Naman Suresh Nag"
-            width={559}
-            height={760}
-            fetchPriority="high"
-            decoding="async"
-            className={`portrait-cutout avatar-cutout ${isSpeaking ? 'is-speaking' : ''}`}
+          <Avatar3D
+            isSpeaking={isSpeaking}
+            isMotionPaused={isMotionPaused}
+            audioLevelRef={audioLevelRef}
+            frequencyDataRef={frequencyDataRef}
           />
         )}
 
         {!hasVideo && (
-          <>
-            {/* Audio-reactive waveform bars */}
-            <div className={`avatar-waveform ${isSpeaking ? 'is-speaking' : ''}`} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
+          <div className="avatar-controls-panel">
+            <p className="avatar-caption" aria-live="polite">
+              {isSpeaking ? `“${captionPreview}…”` : captionPreview}
+            </p>
 
-            <div className="avatar-controls-panel">
-              <p className="avatar-caption" aria-live="polite">
-                {isSpeaking ? `“${captionPreview}…”` : captionPreview}
-              </p>
-
-              {isSupported && (
+            <button
+              type="button"
+              className={`avatar-speak-btn ${isSpeaking ? 'is-speaking' : ''}`}
+              onClick={handleToggleSpeak}
+            >
+              {isSpeaking ? (
                 <>
-                  <div className="voice-pack-row" role="group" aria-label="Voice pack preset">
-                    {VOICE_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className={`voice-chip ${presetId === preset.id ? 'active' : ''}`}
-                        aria-pressed={presetId === preset.id}
-                        onClick={() => handlePresetChange(preset.id)}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className={`avatar-speak-btn ${isSpeaking ? 'is-speaking' : ''}`}
-                    onClick={handleToggleSpeak}
-                  >
-                    {isSpeaking ? (
-                      <>
-                        <Square size={15} aria-hidden="true" />
-                        <span>Stop Avatar</span>
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 size={16} aria-hidden="true" />
-                        <span>Speak as AI Naman</span>
-                        <Mic size={14} className="avatar-mic-hint" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
+                  <Square size={15} aria-hidden="true" />
+                  <span>Stop 3D Avatar</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 size={16} aria-hidden="true" />
+                  <span>Speak as 3D Naman</span>
+                  <Mic size={14} className="avatar-mic-hint" aria-hidden="true" />
                 </>
               )}
-            </div>
-          </>
+            </button>
+          </div>
         )}
       </TiltCard>
     </div>

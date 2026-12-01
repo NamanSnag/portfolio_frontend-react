@@ -150,6 +150,11 @@ export function AiAvatar({ isMotionPaused }: AiAvatarProps) {
         className={`portrait-stage avatar-stage ${isSpeaking ? 'is-speaking' : ''}`}
         disabled={isMotionPaused}
       >
+        <div
+          className="avatar-pc-bg"
+          style={{ backgroundImage: `url(${import.meta.env.BASE_URL}pc-code-bg.jpg)` }}
+          aria-hidden="true"
+        />
         <div className="portrait-aura" aria-hidden="true" />
         <div className="avatar-holo-grid" aria-hidden="true" />
 

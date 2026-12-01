@@ -377,6 +377,19 @@ html.has-custom-cursor * {
   gap: 0.45rem;
 }
 
+.avatar-pc-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.38;
+  filter: blur(1.5px) saturate(1.1);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 98%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 98%);
+}
+
 .avatar-stage.is-speaking {
   border-color: rgba(45, 212, 191, 0.55);
   box-shadow:

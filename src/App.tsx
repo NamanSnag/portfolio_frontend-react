@@ -13,10 +13,10 @@ import {
   Sparkles,
   Terminal,
 } from 'lucide-react';
-import { AiAvatar } from './components/AiAvatar';
+// import { AiAvatar } from './components/AiAvatar';
 import { CustomCursor } from './components/CustomCursor';
 import { Scene3D } from './components/Scene3D';
-import { SpeakAboutMe } from './components/SpeakAboutMe';
+// import { SpeakAboutMe } from './components/SpeakAboutMe';
 import { TiltCard } from './components/TiltCard';
 import {
   ACHIEVEMENTS,
@@ -154,7 +154,7 @@ export function App() {
                   <Terminal size={16} aria-hidden="true" />
                   <span>Experience</span>
                 </a>
-                <SpeakAboutMe />
+                {/* <SpeakAboutMe /> */}
               </div>
 
               <div className="metrics-grid">
@@ -167,7 +167,7 @@ export function App() {
               </div>
             </div>
 
-            <AiAvatar isMotionPaused={isMotionPaused} />
+            {/* <AiAvatar isMotionPaused={isMotionPaused} /> */}
           </div>
         </section>
 
